@@ -729,4 +729,7 @@
   <data name="MiniBar.Collapse" xml:space="preserve"><value>컨트롤바 접기</value></data>
   <data name="MiniBar.Expand" xml:space="preserve"><value>컨트롤바 펼치기</value></data>
   <data name="Log.MiniBar.CommandFailed" xml:space="preserve"><value>미니 컨트롤바 명령을 보내지 못했습니다.</value></data>
+  <data name="Log.Path.SystemDetected" xml:space="preserve"><value>감지된 운영체제: {0} ({1})</value></data>
+  <data name="Environment.OperatingSystem" xml:space="preserve"><value>운영체제</value></data>
+  <data name="Environment.NoDeviceUnix" xml:space="preserve"><value>장치가 없습니다. USB 케이블, 개발자 옵션, USB 디버깅과 휴대폰의 RSA 승인을 확인하십시오. Linux에서는 USB udev 규칙도 확인하십시오.</value></data>
 </root>

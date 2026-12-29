@@ -729,4 +729,7 @@
   <data name="MiniBar.Collapse" xml:space="preserve"><value>Collapse the control bar</value></data>
   <data name="MiniBar.Expand" xml:space="preserve"><value>Expand the control bar</value></data>
   <data name="Log.MiniBar.CommandFailed" xml:space="preserve"><value>The mini control bar command could not be sent.</value></data>
+  <data name="Log.Path.SystemDetected" xml:space="preserve"><value>Detected operating system: {0} ({1})</value></data>
+  <data name="Environment.OperatingSystem" xml:space="preserve"><value>Operating system</value></data>
+  <data name="Environment.NoDeviceUnix" xml:space="preserve"><value>No device found. Check the USB cable, Developer options, USB debugging and RSA approval on the phone. On Linux, also check the USB udev rules.</value></data>
 </root>

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DexManager.Core\DexManager.Core.csproj" />
+    <ProjectReference Include="..\DexManager.Terminal\DexManager.Terminal.csproj" />
   </ItemGroup>
 
   <ItemGroup>

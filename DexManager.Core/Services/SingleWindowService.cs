@@ -620,8 +620,8 @@ namespace DexManager.Services
                 arguments.Add(
                     settings.MaxFps.ToString(CultureInfo.InvariantCulture));
             }
-            if (settings.UseHidKeyboard && OperatingSystem.IsWindows()) arguments.Add("-K");
-            if (settings.UseHidMouse && OperatingSystem.IsWindows()) arguments.Add("-M");
+            if (settings.UseHidKeyboard && PlatformHelper.SupportsHidInput) arguments.Add("-K");
+            if (settings.UseHidMouse && PlatformHelper.SupportsHidInput) arguments.Add("-M");
             if (settings.StayAwake)
                 arguments.Add(_runtimeInfo.StayAwakeArgument);
             if (settings.FlexDisplay)

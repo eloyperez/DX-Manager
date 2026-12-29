@@ -66,7 +66,7 @@ namespace DexManager.Services
             results.Add(new EnvironmentCheckItem
             {
                 Name = LocalizationService.Get(
-                    "Environment.WindowsVersion"),
+                    PlatformHelper.IsWindows ? "Environment.WindowsVersion" : "Environment.OperatingSystem"),
                 Status = EnvironmentCheckStatus.Passed,
                 Message = PlatformHelper.GetDisplayName()
             });
@@ -333,7 +333,7 @@ namespace DexManager.Services
                     "Environment.AdbDevice"),
                 Status = EnvironmentCheckStatus.Failed,
                 Message = LocalizationService.Get(
-                    "Environment.NoDevice")
+                    PlatformHelper.IsWindows ? "Environment.NoDevice" : "Environment.NoDeviceUnix")
             });
         }
     }

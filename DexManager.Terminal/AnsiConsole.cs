@@ -1,4 +1,4 @@
-namespace DexManager.Mac.Hosting;
+namespace DexManager.Terminal;
 
 public static class AnsiConsole
 {

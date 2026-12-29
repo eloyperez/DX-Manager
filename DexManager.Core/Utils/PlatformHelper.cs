@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 
 namespace DexManager.Utils
 {
@@ -7,6 +8,9 @@ namespace DexManager.Utils
         public static bool IsWindows => OperatingSystem.IsWindows();
         public static bool IsMacOS => OperatingSystem.IsMacOS();
         public static bool IsLinux => OperatingSystem.IsLinux();
+
+        /// <summary>True where scrcpy simulates a physical keyboard and mouse.</summary>
+        public static bool SupportsHidInput => IsWindows || IsLinux;
 
         public static Version CurrentVersion => Environment.OSVersion.Version;
 
@@ -21,7 +25,8 @@ namespace DexManager.Utils
 
             if (IsLinux)
             {
-                return "Linux (" + CurrentVersion + ")";
+                // The distribution name, such as "Ubuntu 24.04.2 LTS".
+                return "Linux (" + RuntimeInformation.OSDescription + ")";
             }
 
             var version = CurrentVersion;
