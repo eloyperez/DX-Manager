@@ -36,7 +36,9 @@ namespace DexManager.Services
             if (settings == null) throw new ArgumentNullException("settings");
 
             _logService.Info(LocalizationService.Format(
-                "Log.Path.WindowsDetected",
+                PlatformHelper.IsWindows
+                    ? "Log.Path.WindowsDetected"
+                    : "Log.Path.SystemDetected",
                 PlatformHelper.GetDisplayName(),
                 PlatformHelper.CurrentVersion));
 

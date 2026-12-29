@@ -389,8 +389,8 @@ namespace DexManager.Services
                 "DX Manager - DeX Station",
                 DeviceDisplayName)));
 
-            if (settings.UseHidKeyboard && OperatingSystem.IsWindows()) arguments.Add("-K");
-            if (settings.UseHidMouse && OperatingSystem.IsWindows()) arguments.Add("-M");
+            if (settings.UseHidKeyboard && PlatformHelper.SupportsHidInput) arguments.Add("-K");
+            if (settings.UseHidMouse && PlatformHelper.SupportsHidInput) arguments.Add("-M");
             if (settings.StayAwake)
                 arguments.Add(_runtimeInfo.StayAwakeArgument);
             if (settings.TurnScreenOff)

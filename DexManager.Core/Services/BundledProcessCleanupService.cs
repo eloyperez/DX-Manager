@@ -134,7 +134,9 @@ namespace DexManager.Services
                             if (string.Equals(
                                 normalizedActual,
                                 normalizedExpected,
-                                StringComparison.OrdinalIgnoreCase))
+                                OperatingSystem.IsLinux()
+                                    ? StringComparison.Ordinal
+                                    : StringComparison.OrdinalIgnoreCase))
                             {
                                 isMatch = true;
                             }
@@ -168,6 +170,9 @@ namespace DexManager.Services
                             catch { }
                         }
 
+                        if (!isMatch && OperatingSystem.IsLinux())
+                            isMatch = IsShellRunningScript(process.Id, actualPath, normalizedExpected);
+
                         if (!isMatch) continue;
 
                         var processId = process.Id;
@@ -183,6 +188,29 @@ namespace DexManager.Services
                     }
                 }
             }
+        }
+
+        // On Linux a script's executable is its shell, and the first argument is
+        // the script. Require that exact path so an unrelated shell is never matched.
+        private static bool IsShellRunningScript(int processId, string executablePath, string scriptPath)
+        {
+            switch (Path.GetFileName(executablePath))
+            {
+                case "sh":
+                case "bash":
+                case "dash":
+                case "zsh":
+                case "busybox":
+                    break;
+                default:
+                    return false;
+            }
+
+            var arguments = File.ReadAllText($"/proc/{processId}/cmdline")
+                .Split('\0', StringSplitOptions.RemoveEmptyEntries);
+            return arguments.Skip(1).Take(2).Any(argument =>
+                Path.IsPathRooted(argument) &&
+                string.Equals(NormalizePathForComparison(argument), scriptPath, StringComparison.Ordinal));
         }
 
         private static string GetProcessExecutablePath(Process process)

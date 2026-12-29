@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>DexManager.Linux</RootNamespace>
+    <AssemblyName>DXManager.Linux</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Release packaging publishes the proxy separately and turns this off. -->
+    <CopyDevelopmentProxy Condition="'$(CopyDevelopmentProxy)' == ''">true</CopyDevelopmentProxy>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DexManager.Core\DexManager.Core.csproj" />
+    <ProjectReference Include="..\DexManager.Terminal\DexManager.Terminal.csproj" />
+    <ProjectReference Include="..\DexManager.AdbProxy.Mac\DexManager.AdbProxy.csproj"
+                      Condition="'$(CopyDevelopmentProxy)' == 'true'"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The proxies committed under tools/ are macOS binaries, so use the one built here. -->
+  <Target Name="CopyAdbProxyForDevelopment" AfterTargets="Build" Condition="'$(CopyDevelopmentProxy)' == 'true'">
+    <ItemGroup>
+      <DevelopmentProxyFile Include="..\DexManager.AdbProxy.Mac\bin\$(Configuration)\net8.0\DXMAdbProxy*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DevelopmentProxyFile)"
+          DestinationFolder="$(OutDir)tools\adb-proxy"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>DexManager.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>

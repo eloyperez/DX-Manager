@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using DexManager.Models;
+using DexManager.Utils;
 
 namespace DexManager.Services
 {
@@ -40,7 +41,7 @@ namespace DexManager.Services
             builder.AppendLine("Generated: " +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss zzz"));
             builder.AppendLine("DX Manager: " + Safe(appVersion));
-            builder.AppendLine("Windows: " + Environment.OSVersion);
+            builder.AppendLine((PlatformHelper.IsWindows ? "Windows: " : "Operating system: ") + Environment.OSVersion);
             builder.AppendLine("64-bit OS: " +
                 Environment.Is64BitOperatingSystem);
             builder.AppendLine(".NET runtime: " + Environment.Version);

@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DexManager.Core\DexManager.Core.csproj" />
+    <ProjectReference Include="..\DexManager.Linux\DexManager.Linux.csproj" />
     <ProjectReference Include="..\DexManager.Mac\DexManager.Mac.csproj" />
   </ItemGroup>
 

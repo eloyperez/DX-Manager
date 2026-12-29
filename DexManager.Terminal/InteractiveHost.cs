@@ -1,18 +1,15 @@
-using DexManager.Mac.Platform;
 using DexManager.Models;
 using DexManager.Platform;
 using DexManager.Services;
 using DexManager.Utils;
 
-namespace DexManager.Mac.Hosting;
+namespace DexManager.Terminal;
 
 public sealed class InteractiveHost : IDisposable
 {
-    private readonly MacPlatformService _platformService;
-    private readonly MacPathProvider _pathProvider;
-    private readonly MacCaptureService _captureService;
-    private readonly MacKeyboardService _keyboardService;
-    private readonly MacAutoStartService _autoStartService;
+    private readonly TerminalPlatform _platform;
+    private readonly IPlatformService _platformService;
+    private readonly IPathProvider _pathProvider;
 
     private readonly SettingsService _settingsService;
     private readonly LogService _logService;
@@ -37,13 +34,11 @@ public sealed class InteractiveHost : IDisposable
     private int _shutdownStarted;
     private int _runtimeServicesDisposed;
 
-    public InteractiveHost()
+    public InteractiveHost(TerminalPlatform platform)
     {
-        _platformService = new MacPlatformService();
-        _pathProvider = new MacPathProvider();
-        _captureService = new MacCaptureService(_pathProvider.DefaultScreenshotFolder);
-        _keyboardService = new MacKeyboardService();
-        _autoStartService = new MacAutoStartService();
+        _platform = platform;
+        _platformService = platform.Services;
+        _pathProvider = platform.Paths;
 
         _logService = new LogService();
         _logService.SetLogDirectory(_pathProvider.DefaultLogDirectory);
@@ -59,7 +54,7 @@ public sealed class InteractiveHost : IDisposable
             _pathProvider,
             _platformService);
 
-        // Auto-detect and populate macOS default paths if not set
+        // Auto-detect and populate platform default paths if not set
         EnsureDefaultPaths();
 
         var adbPath = _pathService.SelectAdbPath(_settings, 5000);
@@ -123,7 +118,7 @@ public sealed class InteractiveHost : IDisposable
         {
             var modified = false;
             var currentAdb = _settings.Paths.AdbPath ?? string.Empty;
-            var forcePortableAdb = _pathProvider.IsPortablePackage &&
+            var forcePortableAdb = _platform.IsPortablePackage &&
                 _settings.Paths.AdbSelectionMode != AdbSelectionMode.Manual;
             if (forcePortableAdb ||
                 string.IsNullOrWhiteSpace(currentAdb) ||
@@ -139,7 +134,7 @@ public sealed class InteractiveHost : IDisposable
             }
 
             var currentScrcpy = _settings.Paths.ScrcpyPath ?? string.Empty;
-            if (_pathProvider.IsPortablePackage ||
+            if (_platform.IsPortablePackage ||
                 string.IsNullOrWhiteSpace(currentScrcpy) ||
                 !File.Exists(currentScrcpy) ||
                 currentScrcpy.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
@@ -152,14 +147,14 @@ public sealed class InteractiveHost : IDisposable
                 }
             }
 
-            if (_settings.Scrcpy != null && (_settings.Scrcpy.UseHidKeyboard || _settings.Scrcpy.UseHidMouse))
+            if (!PlatformHelper.SupportsHidInput && _settings.Scrcpy != null && (_settings.Scrcpy.UseHidKeyboard || _settings.Scrcpy.UseHidMouse))
             {
                 _settings.Scrcpy.UseHidKeyboard = false;
                 _settings.Scrcpy.UseHidMouse = false;
                 modified = true;
             }
 
-            if (_settings.SingleWindowSlots != null)
+            if (!PlatformHelper.SupportsHidInput && _settings.SingleWindowSlots != null)
             {
                 foreach (var slot in _settings.SingleWindowSlots)
                 {
@@ -211,13 +206,34 @@ public sealed class InteractiveHost : IDisposable
             AnsiConsole.Clear();
             PrintBanner();
 
+            // Console.ReadLine cannot be cancelled. Run the menu separately so that
+            // Ctrl+C or a closed terminal still reaches the phone cleanup below.
+            var menu = Task.Run(() => RunMenuAsync(cancellationToken));
+            await Task.WhenAny(
+                menu,
+                Task.Delay(Timeout.Infinite, cancellationToken));
+
+            // A closed terminal can fail the menu before SIGHUP is handled. Stop
+            // writing to it, because an output error would interrupt the cleanup.
+            var terminalClosed = menu.Exception?.InnerException is IOException;
+            if (terminalClosed) Console.SetOut(TextWriter.Null);
+
+            await ShutdownAsync();
+            if (menu.IsCompleted && !terminalClosed && !cancellationToken.IsCancellationRequested)
+                await menu;
+        }
+
+        private async Task RunMenuAsync(CancellationToken cancellationToken)
+        {
             while (_isRunning && !cancellationToken.IsCancellationRequested)
             {
                 PrintDashboard();
-                Console.Write($"\n{AnsiConsole.Bold}{AnsiConsole.BrightCyan}DX-Manager (macOS) >> {AnsiConsole.Reset}");
-                var input = Console.ReadLine()?.Trim();
+                Console.Write($"\n{AnsiConsole.Bold}{AnsiConsole.BrightCyan}DX-Manager ({_platform.Name}) >> {AnsiConsole.Reset}");
+                var line = Console.ReadLine();
+                if (line == null) return; // Input closed; there is nothing left to read.
+                var input = line.Trim();
 
-                if (string.IsNullOrWhiteSpace(input)) continue;
+                if (input.Length == 0) continue;
 
                 switch (input.ToUpperInvariant())
                 {
@@ -272,14 +288,12 @@ public sealed class InteractiveHost : IDisposable
                         break;
                 }
             }
-
-            await ShutdownAsync();
         }
 
         private void PrintBanner()
         {
             AnsiConsole.WriteLine($"{AnsiConsole.BrightBlue}╔══════════════════════════════════════════════════════════════════════╗");
-            AnsiConsole.WriteLine($"{AnsiConsole.BrightBlue}║  {AnsiConsole.Bold}{AnsiConsole.BrightWhite}DX MANAGER for macOS (.NET 8 Native Edition){AnsiConsole.Reset}{AnsiConsole.BrightBlue}                      ║");
+            AnsiConsole.WriteLine($"{AnsiConsole.BrightBlue}║  {AnsiConsole.Bold}{AnsiConsole.BrightWhite}{$"DX MANAGER for {_platform.Name} (.NET 8 Native Edition)",-66}{AnsiConsole.Reset}{AnsiConsole.BrightBlue}  ║");
             AnsiConsole.WriteLine($"{AnsiConsole.BrightBlue}║  {AnsiConsole.Dim}Samsung DeX & High-Performance Screen Mirroring Suite{AnsiConsole.Reset}{AnsiConsole.BrightBlue}               ║");
             AnsiConsole.WriteLine($"{AnsiConsole.BrightBlue}╚══════════════════════════════════════════════════════════════════════╝{AnsiConsole.Reset}");
         }
@@ -326,6 +340,12 @@ public sealed class InteractiveHost : IDisposable
             Console.WriteLine($"  {AnsiConsole.BrightCyan}[7]{AnsiConsole.Reset} Diagnostics & Environment     {AnsiConsole.BrightCyan}[8]{AnsiConsole.Reset} DX Companion Guardian");
             Console.WriteLine($"  {AnsiConsole.BrightMagenta}[9]{AnsiConsole.Reset} Settings & Configuration      {AnsiConsole.BrightYellow}[S]{AnsiConsole.Reset} Select Active Device");
             Console.WriteLine($"  {AnsiConsole.BrightBlack}[L]{AnsiConsole.Reset} View Recent Logs              {AnsiConsole.BrightRed}[Q]{AnsiConsole.Reset} Exit DX Manager");
+        }
+
+        private void PrintMouseReleaseHint()
+        {
+            if (PlatformHelper.SupportsHidInput && _settings.Scrcpy.UseHidMouse)
+                AnsiConsole.Info("The window captures your mouse. Press left Alt or left Super to release it.");
         }
 
         private PhysicalDeviceInfo GetSelectedDevice()
@@ -483,6 +503,7 @@ public sealed class InteractiveHost : IDisposable
                     runtime.Dex.CurrentSession?.DeviceIdentity ??
                     device.Identity;
                 AnsiConsole.Success("DeX successfully started!");
+                PrintMouseReleaseHint();
                 await Task.Delay(1000);
                 return true;
             }
@@ -620,12 +641,15 @@ public sealed class InteractiveHost : IDisposable
                     MaxFps = _settings.Scrcpy.MaxFps,
                     StayAwake = _settings.Scrcpy.StayAwake,
                     TurnScreenOff = _settings.Scrcpy.TurnScreenOff,
+                    UseHidKeyboard = _settings.Scrcpy.UseHidKeyboard,
+                    UseHidMouse = _settings.Scrcpy.UseHidMouse,
                     StartAppPackage = appPackage,
                     AdditionalArguments = _settings.Scrcpy.AdditionalArguments
                 };
 
                 runtime.SingleWindows.Start(slot, slotSettings, serial);
                 AnsiConsole.Success($"Single window #{slot} launched!");
+                PrintMouseReleaseHint();
             }
             catch (Exception ex)
             {
@@ -787,7 +811,7 @@ public sealed class InteractiveHost : IDisposable
                 var diag = new DeviceVersionDiagnosticService(_adbService).Inspect(serial, device);
                 var companionStatus = _permissionService.Inspect(serial);
                 var report = _diagnosticReportService.CreateReport(
-                    Program.Version,
+                    _platform.Version,
                     _adbService.AdbPath,
                     "Android Debug Bridge",
                     _settings.Paths.ScrcpyPath,
@@ -882,6 +906,11 @@ public sealed class InteractiveHost : IDisposable
             AnsiConsole.KeyValue("7. Stay Awake", _settings.Scrcpy.StayAwake.ToString());
             AnsiConsole.KeyValue("8. Scrcpy Path", _settings.Paths.ScrcpyPath ?? "(auto)");
             AnsiConsole.KeyValue("9. ADB Path", _settings.Paths.AdbPath ?? "(auto)");
+            if (PlatformHelper.SupportsHidInput)
+            {
+                AnsiConsole.KeyValue("10. Physical Keyboard", _settings.Scrcpy.UseHidKeyboard.ToString());
+                AnsiConsole.KeyValue("11. Physical Mouse", _settings.Scrcpy.UseHidMouse.ToString());
+            }
 
             Console.Write("\nEnter setting # to modify (or Enter to go back): ");
             var opt = Console.ReadLine()?.Trim();
@@ -915,6 +944,12 @@ public sealed class InteractiveHost : IDisposable
                     break;
                 case "7":
                     _settings.Scrcpy.StayAwake = !_settings.Scrcpy.StayAwake;
+                    break;
+                case "10" when PlatformHelper.SupportsHidInput:
+                    _settings.Scrcpy.UseHidKeyboard = !_settings.Scrcpy.UseHidKeyboard;
+                    break;
+                case "11" when PlatformHelper.SupportsHidInput:
+                    _settings.Scrcpy.UseHidMouse = !_settings.Scrcpy.UseHidMouse;
                     break;
             }
 
@@ -985,15 +1020,6 @@ public sealed class InteractiveHost : IDisposable
             try
             {
                 _deviceMonitor?.Dispose();
-            }
-            catch (Exception ex)
-            {
-                errors.Add(ex);
-            }
-
-            try
-            {
-                _keyboardService?.Dispose();
             }
             catch (Exception ex)
             {
@@ -1096,7 +1122,7 @@ public sealed class InteractiveHost : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    _logService.Error("macOS runtime service disposal failed.", ex);
+                    _logService.Error($"{_platform.Name} runtime service disposal failed.", ex);
                     errors.Add(ex);
                 }
             }

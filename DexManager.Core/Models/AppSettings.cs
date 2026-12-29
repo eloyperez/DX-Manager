@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
+using DexManager.Utils;
 
 namespace DexManager.Models
 {
@@ -84,8 +85,8 @@ namespace DexManager.Models
                     MaxFps = 60,
                     WindowTitle = "DX Manager - DeX Station",
                     TurnScreenOff = true,
-                    UseHidKeyboard = OperatingSystem.IsWindows(),
-                    UseHidMouse = OperatingSystem.IsWindows(),
+                    UseHidKeyboard = PlatformHelper.SupportsHidInput,
+                    UseHidMouse = PlatformHelper.SupportsHidInput,
                     ForceStopStartApp = false,
                     StartAppPackage = string.Empty,
                     StartAppName = string.Empty,
@@ -1007,8 +1008,8 @@ namespace DexManager.Models
                 MaxFps = 60,
                 TurnScreenOff = true,
                 StayAwake = true,
-                UseHidKeyboard = OperatingSystem.IsWindows(),
-                UseHidMouse = OperatingSystem.IsWindows(),
+                UseHidKeyboard = PlatformHelper.SupportsHidInput,
+                UseHidMouse = PlatformHelper.SupportsHidInput,
                 ForceStopStartApp = false,
                 StartAppPackage = string.Empty,
                 StartAppName = string.Empty,

@@ -1,0 +1,62 @@
+name: Linux portable package
+
+on:
+  pull_request:
+    paths: &paths
+      - ".github/workflows/linux-portable.yml"
+      - "build/linux/**"
+      - "DexManager.AdbProxy.Mac/**"
+      - "DexManager.Core/**"
+      - "DexManager.Linux/**"
+      - "DexManager.Mac/**"
+      - "DexManager.MultiDeviceTests.Mac/**"
+      - "DexManager.Terminal/**"
+      - "DexManager.Tests/**"
+      - "DexManager/licenses/**"
+      - "Shared/**"
+      - "DexManager.Mac.sln"
+      - "docs/LINUX_GUIDE.md"
+      - "global.json"
+      - "scripts/Package-Linux-Release.sh"
+  push:
+    branches:
+      - main
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-portable:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pinned .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Build with warnings treated as errors
+        run: dotnet build DexManager.Mac.sln --configuration Release --warnaserror --nologo
+
+      - name: Run unit and integration tests
+        run: dotnet test DexManager.Tests/DexManager.Tests.csproj --configuration Release --no-build --nologo
+
+      - name: Run multi-device foundation tests
+        run: dotnet run --project DexManager.MultiDeviceTests.Mac/DexManager.MultiDeviceTests.csproj --configuration Release --no-build
+
+      - name: Build and verify portable archive
+        run: scripts/Package-Linux-Release.sh
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: DX-Manager-linux-x64
+          path: dist/DX-Manager-v*-linux-x64.tar.gz*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

@@ -8,7 +8,8 @@
 <a href="https://github.com/maze-mei/DX-Manager/releases/latest/download/DX-Manager-win-x64.zip">Windows x64 ZIP</a> ·
 <a href="docs/USER_GUIDE_EN.md">User guide</a> · <a href="docs/USER_GUIDE_KO.md">사용설명서</a> ·
 <a href="docs/RELEASE_NOTES_v3.5.0.md">v3.5.0 release notes</a> ·
-<a href="docs/MACOS_GUIDE.md">macOS</a>
+<a href="docs/MACOS_GUIDE.md">macOS</a> ·
+<a href="docs/LINUX_GUIDE.md">Linux</a>
 </p>
 
 <a id="english"></a>
@@ -141,6 +142,9 @@ personal information removed. [Report an issue](https://github.com/maze-mei/DX-M
 The repository also contains a .NET 8 macOS TUI/CLI for macOS 14 or later on
 Apple Silicon and Intel. [macOS guide](docs/MACOS_GUIDE.md)
 
+An early terminal version for x86_64 Linux shares that code. It has not been
+tested with a real phone yet. [Linux guide](docs/LINUX_GUIDE.md)
+
 The Windows source includes the matching Companion source and signed APK.
 [Windows build guide](docs/BUILDING.md) · [DX Companion source and APK](companion/README.md)
 
@@ -272,6 +276,9 @@ DX Manager는 하루 한 번 백그라운드에서 GitHub 업데이트를 확인
 
 macOS 14 이상에서 Apple Silicon과 Intel을 지원하는 .NET 8 TUI/CLI 소스도 있습니다.
 [macOS 가이드](docs/MACOS_GUIDE.md)
+
+x86_64 Linux용 초기 터미널 버전도 같은 코드를 사용합니다. 실제 휴대폰에서는 아직
+확인하지 않았습니다. [Linux 가이드](docs/LINUX_GUIDE.md)
 
 Windows 소스에는 해당 버전의 Companion 앱 소스와 서명된 APK가 들어 있습니다.
 [Windows 소스 빌드](docs/BUILDING.md) · [DX Companion 소스와 APK](companion/README.md)
